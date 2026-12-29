@@ -4,6 +4,7 @@
 *.iml
 .env*
 !.env.example
+Supabase_Passwort.txt
 *.jks
 *.keystore
 key.properties

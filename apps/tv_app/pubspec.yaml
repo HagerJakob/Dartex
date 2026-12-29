@@ -11,6 +11,8 @@ dependencies:
   go_router: ">=17.0.0 <20.0.0"
   darts_design_system: ^0.1.0
   darts_sync: ^0.1.0
+  darts_models: ^0.1.0
+  supabase_flutter: ^2.18.6
 dev_dependencies:
   flutter_test:
     sdk: flutter

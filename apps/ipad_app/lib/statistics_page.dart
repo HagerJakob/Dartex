@@ -116,7 +116,6 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
   }
 
   Widget _buildStatistics(BuildContext context, _StatisticsData data) {
-    final a = context.arena;
     if (data.profiles.isEmpty) {
       return GlassCard(
         child: Column(
@@ -171,13 +170,25 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         if (player.id != selected.id)
           (
             player: player,
-            stats: HeadToHeadStatistics(
-              playerId: selected.id,
-              opponentId: player.id,
-              matches: matches,
-            ),
+            matches:
+                [
+                  for (final entry in entries)
+                    if (entry.match.players.any(
+                          (matchPlayer) => matchPlayer.id == selected.id,
+                        ) &&
+                        entry.match.players.any(
+                          (matchPlayer) => matchPlayer.id == player.id,
+                        ))
+                      (match: entry.match, finishedAt: entry.finishedAt),
+                ]..sort((first, second) {
+                  if (first.finishedAt == null) {
+                    return second.finishedAt == null ? 0 : 1;
+                  }
+                  if (second.finishedAt == null) return -1;
+                  return second.finishedAt!.compareTo(first.finishedAt!);
+                }),
           ),
-    ].where((entry) => entry.stats.matches.isNotEmpty).toList();
+    ].where((entry) => entry.matches.isNotEmpty).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,30 +198,35 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: selected.id,
-                decoration: const InputDecoration(labelText: 'Spielerprofil'),
-                items: [
-                  for (final player in data.profiles)
-                    DropdownMenuItem(
-                      value: player.id,
-                      child: Text(player.name, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (id) => setState(() => selectedPlayerId = id),
+              _PlayerProfileSelector(
+                profiles: data.profiles,
+                selectedId: selected.id,
+                onSelected: (id) => setState(() => selectedPlayerId = id),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final option in StatisticsPeriod.values)
-                    FilterChip(
-                      label: Text(option.label),
-                      selected: period == option,
-                      onSelected: (_) => setState(() => period = option),
-                    ),
-                ],
+              Text(
+                'ZEITRAUM',
+                style: Metrics.label.copyWith(
+                  color: context.arena.textSecondary,
+                  fontSize: 11,
+                ),
+              ),
+              const SizedBox(height: 7),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final option in StatisticsPeriod.values) ...[
+                      if (option != StatisticsPeriod.values.first)
+                        const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(option.label),
+                        selected: period == option,
+                        onSelected: (_) => setState(() => period = option),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -315,6 +331,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           const SizedBox(height: 8),
           FieldDistribution(
             fieldCounts: statistics.fieldCounts,
+            ringCounts: statistics.ringCounts,
             darts: statistics.darts,
           ),
           if (opponents.isNotEmpty) ...[
@@ -328,35 +345,158 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             for (final entry in opponents)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: GlassCard(
-                  inset: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        entry.player.name,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 12,
-                        children: [
-                          Text(
-                            '${entry.stats.matchesWon}–${entry.stats.matchesLost} Matches',
-                          ),
-                          Text(
-                            '${entry.stats.legsWon}–${entry.stats.opponentLegsWon} Legs',
-                            style: TextStyle(color: a.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                child: HeadToHeadComparisonCard(
+                  player: selected,
+                  opponent: entry.player,
+                  matches: entry.matches,
                 ),
               ),
           ],
         ],
       ],
+    );
+  }
+}
+
+class _PlayerProfileSelector extends StatelessWidget {
+  const _PlayerProfileSelector({
+    required this.profiles,
+    required this.selectedId,
+    required this.onSelected,
+  });
+  final List<Player> profiles;
+  final String selectedId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Icon(Icons.group_rounded, color: context.arena.accent, size: 19),
+          const SizedBox(width: 7),
+          Text(
+            'SPIELERPROFIL',
+            style: Metrics.label.copyWith(
+              color: context.arena.textSecondary,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 9),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var index = 0; index < profiles.length; index++) ...[
+              if (index > 0) const SizedBox(width: 8),
+              _PlayerProfileCard(
+                player: profiles[index],
+                selected: profiles[index].id == selectedId,
+                onTap: () => onSelected(profiles[index].id),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _PlayerProfileCard extends StatelessWidget {
+  const _PlayerProfileCard({
+    required this.player,
+    required this.selected,
+    required this.onTap,
+  });
+  final Player player;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final arena = context.arena;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Spielerprofil ${player.name}',
+      child: SizedBox(
+        width: 184,
+        height: 70,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: ValueKey('statistics-profile-${player.id}'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : arena.duration,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected
+                    ? arena.accent.withValues(alpha: .14)
+                    : arena.glass,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: selected ? arena.accent : arena.border,
+                  width: selected ? 1.6 : 1,
+                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: arena.accent.withValues(alpha: arena.glow),
+                          blurRadius: 16,
+                          spreadRadius: -4,
+                        ),
+                      ]
+                    : const [],
+              ),
+              child: Row(
+                children: [
+                  PlayerBadge(player, radius: 19),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          player.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        if (player.nickname.isNotEmpty)
+                          Text(
+                            player.nickname,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: arena.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (selected) ...[
+                    const SizedBox(width: 5),
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: arena.accent,
+                      size: 18,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

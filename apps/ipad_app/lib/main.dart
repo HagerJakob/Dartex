@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:darts_design_system/darts_design_system.dart';
 
+import 'cloud_auth.dart';
+import 'tv_pairing.dart';
+import 'supabase_controller_transport.dart';
 import 'menu.dart';
 import 'history.dart';
 import 'match_screen.dart';
@@ -16,24 +19,31 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = DevicePreferences();
   final saved = await restore(store);
+  final cloudConfigured = await initializeSupabase();
   launch(
     ProviderScope(
       overrides: [
         storeProvider.overrideWithValue(store),
         initialProvider.overrideWithValue(saved),
+        cloudConfiguredProvider.overrideWithValue(cloudConfigured),
       ],
       child: const Dartex(),
     ),
   );
 }
 
-final linkProvider = Provider((ref) => LinkStatus.disconnected);
+final linkProvider = Provider(
+  (ref) => ref.watch(pairedDisplaySessionProvider).asData?.value == null
+      ? LinkStatus.disconnected
+      : LinkStatus.paired,
+);
 final routerProvider = Provider((ref) {
   Widget screen(Section? page) => Consumer(
     builder: (context, ref, child) => Dashboard(
       section: page,
       status: switch (ref.watch(linkProvider)) {
         LinkStatus.disconnected => 'Nicht verbunden',
+        LinkStatus.paired => 'Gekoppelt',
         LinkStatus.reconnecting => 'Verbinde erneut …',
         LinkStatus.connected => 'Verbunden',
       },
@@ -66,31 +76,7 @@ final routerProvider = Provider((ref) {
             ),
           GoRoute(
             path: 'tv',
-            builder: (context, state) => Scaffold(
-              appBar: AppBar(title: const Text('TV-Verbindung')),
-              body: Center(
-                child: GlassCard(
-                  child: GlassButton(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('TV koppeln'),
-                        content: const Text(
-                          'Die Kopplung ist noch nicht verfügbar. Später gibst du hier den Code vom Fernseher ein.',
-                        ),
-                        actions: [
-                          TextButton(
-                            autofocus: true,
-                            onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Schließen'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            builder: (context, state) => const TvPairingPage(),
           ),
         ],
       ),
@@ -105,20 +91,40 @@ class Dartex extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final arena = ref.watch(themeProvider);
-    return MaterialApp.router(
-      title: 'Dartex',
-      debugShowCheckedModeBanner: false,
-      theme: arena.theme(),
-      themeAnimationCurve: Metrics.curve,
-      themeAnimationDuration:
-          WidgetsBinding
-              .instance
-              .platformDispatcher
-              .accessibilityFeatures
-              .disableAnimations
-          ? Duration.zero
-          : arena.duration,
-      routerConfig: ref.watch(routerProvider),
+    final cloudSession = ref.watch(cloudSessionProvider);
+    return cloudSession.when(
+      data: (_) => _app(arena, ref),
+      error: (_, _) => _app(arena, ref),
+      loading: () => _app(arena, ref),
     );
   }
+
+  Widget _app(Arena arena, WidgetRef ref) => MaterialApp.router(
+    title: 'Dartex',
+    debugShowCheckedModeBanner: false,
+    theme: arena.theme().copyWith(
+      inputDecorationTheme: arena.theme().inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: arena.surface.withValues(alpha: .72),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: arena.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: arena.accent, width: 2),
+        ),
+      ),
+    ),
+    themeAnimationCurve: Metrics.curve,
+    themeAnimationDuration:
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .accessibilityFeatures
+            .disableAnimations
+        ? Duration.zero
+        : arena.duration,
+    routerConfig: ref.watch(routerProvider),
+  );
 }

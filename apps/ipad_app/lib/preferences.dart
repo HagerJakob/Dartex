@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:darts_design_system/darts_design_system.dart';
 import 'package:darts_design_system/personalization.dart';
+
+import 'supabase_controller_transport.dart';
 
 abstract interface class AppearanceStore {
   Future<String?> read();
@@ -32,6 +36,10 @@ class Preferences extends Notifier<Arena> {
         .write(json == original.encode() ? null : json);
     if (ref.mounted) {
       state = draft.resolve();
+      final transport = ref.read(controllerTransportProvider);
+      if (transport != null) {
+        unawaited(transport.publishAppearance(json).catchError((Object _) {}));
+      }
     }
   }
 }

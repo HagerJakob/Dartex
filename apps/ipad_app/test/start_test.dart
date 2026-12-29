@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,12 +54,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('TV'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Kopplung erklären'));
+      expect(find.text('Fernseher koppeln'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'A1B2C3D4');
+      await tester.tap(find.text('FERNSEHER KOPPELN'));
       await tester.pumpAndSettle();
-      expect(find.text('TV koppeln'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(find.text('TV koppeln'), findsNothing);
+      expect(
+        find.text(
+          'Code ungültig oder abgelaufen. Bitte neuen Code am TV anzeigen.',
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   }

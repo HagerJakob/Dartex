@@ -9,3 +9,11 @@ Supabase Auth liefert die Identität für beide Geräte. profiles referenziert a
 Vor Freigabe RLS für alle exponierten Tabellen aktivieren und Rechte standardmäßig entziehen. Nur Eigentümer dürfen Matches lesen und schreiben. Für TVs einen eingeschränkten Snapshot-Endpunkt mit Prüfung der aktiven Session vorsehen. Keine allgemeine Leseberechtigung auf Matches. Kopplung über geschützte Funktion mit Rate-Limit, kein direkter Clientzugriff auf Codes.
 
 Auf realtime.messages SELECT nur für zugeordnete Empfänger und INSERT nur für den Controller des konkreten Topics erlauben. Öffentliche Kanäle deaktivieren. Bei Widerruf Kanal schließen und Session wechseln. Vor Einsatz Negativtests für fremde IDs, abgelaufene Codes, parallele Einlösung und TV-Schreibversuche durchführen. Noch keine Migration oder aktive Policy.
+
+## Supabase-Baseline
+
+Die Sicherheitsbaseline liegt in `supabase/migrations/20261229160000_sync_security_baseline.sql`. Sie enthält Eigentümer-RLS, atomare Revisionsprüfung über RPC und getrennte Realtime-Rechte: Session-Teilnehmer können ein privates Topic betreten, nur der Controller sendet. Der TV kann keine Match-Snapshots schreiben. Die Migration wurde auf das verbundene Supabase-Projekt angewendet.
+
+Vor Anwendung im Dashboard Anonymous Sign-Ins aktivieren. Anonyme Supabase-Nutzer laufen unter der Rolle `authenticated`; RLS bleibt deshalb zwingend. Für Realtime `Allow public access to channels` deaktivieren. Die App muss später private Channels (`private: true`) verwenden. Kopplungsfunktion und UI sind noch nicht implementiert.
+
+Wenn die `.env`-Konfiguration vorhanden ist, initialisiert die iPad-App den Supabase-Client und versucht danach im Hintergrund eine anonyme Anmeldung. Dieser Versuch blockiert den lokalen Spielstart nicht. Bis eine permanente Anmeldemethode verknüpft wird, kann ein anonymer Account nach Abmeldung oder gelöschten Browserdaten nicht wiederhergestellt werden.

@@ -1,29 +1,26 @@
+import 'package:darts_design_system/darts_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:darts_design_system/darts_design_system.dart';
-import 'package:darts_design_system/welcome.dart';
-import 'package:darts_sync/darts_sync.dart';
 
-void main() => launch(const ProviderScope(child: Dartex()));
-final themeProvider = Provider((ref) => const Arena(quality: Quality.eco));
-final linkProvider = Provider((ref) => LinkStatus.disconnected);
+import 'cloud_auth.dart';
+import 'display_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final configured = await initializeSupabase();
+  launch(
+    ProviderScope(
+      overrides: [cloudConfiguredProvider.overrideWithValue(configured)],
+      child: const Dartex(),
+    ),
+  );
+}
+
 final routerProvider = Provider((ref) {
   final router = GoRouter(
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => Consumer(
-          builder: (context, ref, child) => Welcome(
-            tv: true,
-            status: switch (ref.watch(linkProvider)) {
-              LinkStatus.disconnected => 'Nicht verbunden',
-              LinkStatus.reconnecting => 'Verbinde erneut …',
-              LinkStatus.connected => 'Verbunden',
-            },
-          ),
-        ),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const TvDisplayPage()),
     ],
   );
   ref.onDispose(router.dispose);
@@ -32,13 +29,44 @@ final routerProvider = Provider((ref) {
 
 class Dartex extends ConsumerWidget {
   const Dartex({super.key});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final arena = ref.watch(themeProvider);
+    final cloudSession = ref.watch(cloudSessionProvider);
+    return cloudSession.when(
+      data: (_) => _app(ref),
+      error: (_, _) => _app(ref),
+      loading: () => _app(ref),
+    );
+  }
+
+  Widget _app(WidgetRef ref) {
+    final arena = ref.watch(tvArenaProvider);
+    final theme = arena.theme();
     return MaterialApp.router(
-      title: 'Dartex',
+      title: 'Dartex TV',
       debugShowCheckedModeBanner: false,
-      theme: arena.theme(),
+      theme: theme.copyWith(
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          filled: true,
+          fillColor: arena.surface.withValues(alpha: .72),
+          labelStyle: TextStyle(color: arena.textSecondary),
+          hintStyle: TextStyle(color: arena.textSecondary),
+          counterStyle: TextStyle(color: arena.textSecondary),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 16,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: arena.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: arena.accent, width: 2),
+          ),
+        ),
+      ),
       themeAnimationCurve: Metrics.curve,
       themeAnimationDuration: arena.duration,
       routerConfig: ref.watch(routerProvider),

@@ -22,7 +22,7 @@ Die iPad-Matchansicht priorisiert die Dart-Eingabe. Spielerboxen stehen horizont
 
 ## Matchstatistik
 
-Der Ergebnisbericht zeigt die Statistiken aller Matchteilnehmer. Die Profilstatistik filtert gespeicherte Spieler nach rollierenden Zeiträumen oder Gesamt und ergänzt Kennzahlenkarten, Average je Dartposition, Average-Verlauf, Treffer- und Feldverteilungen sowie direkte Vergleiche. Charts besitzen zusätzlich lesbare Werte und Semantikbeschreibungen. Sämtliche Matchdaten bleiben lokal; Berechnungsregeln und Bust-/Checkout-Semantik stehen in [ADR 007](../architecture/007-statistics.md).
+Der Ergebnisbericht zeigt die Statistiken aller Matchteilnehmer. Die Profilstatistik wählt Spieler über horizontale Profilkarten mit Avatar und aktiver Hervorhebung aus. Sie filtert nach rollierenden Zeiträumen oder Gesamt und ergänzt Kennzahlenkarten, Average je Dartposition, Average-Verlauf, ein Ringdiagramm für Trefferarten sowie eine farblich nach Häufigkeit gewichtete Dartscheibe. Die Scheibenfarben folgen `Arena.board`; Heat-Highlights verwenden den Theme-Akzent. Aufklappbare direkte Vergleiche zeigen Match-, Leg- und Satzbilanz, 3-Dart- und Dartpositions-Averages, Checkout-Quoten, Scoring-Aufnahmen und die jüngsten Begegnungen. Diagramme besitzen lesbare Werte und Semantikbeschreibungen. Sämtliche Matchdaten bleiben lokal; Berechnungsregeln und Bust-/Checkout-Semantik stehen in [ADR 007](../architecture/007-statistics.md).
 
 ## Dartscheibe
 

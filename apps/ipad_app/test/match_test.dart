@@ -130,16 +130,31 @@ void main() {
 
     expect(find.text('Spielstatistik'), findsOneWidget);
     expect(find.text('Direkter Vergleich'), findsOneWidget);
-    expect(find.text('1–1 Matches'), findsOneWidget);
+    expect(find.textContaining('1–1 Siege'), findsOneWidget);
     expect(find.text('3-Dart-Average'), findsOneWidget);
     await tester.ensureVisible(find.text('24 Stunden'));
     await tester.tap(find.text('24 Stunden'));
     await tester.pumpAndSettle();
-    expect(find.text('1–0 Matches'), findsOneWidget);
+    expect(find.textContaining('1–0 Siege'), findsOneWidget);
     await tester.ensureVisible(find.text('Gesamt'));
     await tester.tap(find.text('Gesamt'));
     await tester.pumpAndSettle();
-    expect(find.text('1–1 Matches'), findsOneWidget);
+    expect(find.textContaining('1–1 Siege'), findsOneWidget);
+    expect(find.text('Trefferverteilung'), findsOneWidget);
+    expect(find.text('Feld-Heatmap'), findsOneWidget);
+    final comparison = find.byKey(const ValueKey('head-to-head-first-second'));
+    await tester.ensureVisible(comparison);
+    await tester.tap(comparison);
+    await tester.pumpAndSettle();
+    expect(find.text('1. Dart Average'), findsOneWidget);
+    expect(find.text('Letzte Begegnungen'), findsOneWidget);
+    final otherProfile = find.byKey(
+      const ValueKey('statistics-profile-second'),
+    );
+    await tester.ensureVisible(otherProfile);
+    await tester.tap(otherProfile);
+    await tester.pumpAndSettle();
+    expect(find.text('Blair · Gesamt'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

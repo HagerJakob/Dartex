@@ -10,13 +10,27 @@ class CloudConfig {
       publishableKey.startsWith('sb_publishable_');
 }
 
-enum LinkStatus { disconnected, reconnecting, connected }
+/// Keeps authentication optional so a network error never blocks local play.
+Future<bool> ensureAnonymousSession({
+  required bool hasSession,
+  required Future<bool> Function() signIn,
+}) async {
+  if (hasSession) return true;
+  try {
+    return await signIn();
+  } catch (_) {
+    return false;
+  }
+}
+
+enum LinkStatus { disconnected, paired, reconnecting, connected }
 
 abstract interface class DisplayTransport {
   Future<Pairing> requestCode();
+  Stream<Pairing> get codes;
 
   /// Emits a fresh snapshot first, including after reconnect.
-  Stream<Snapshot> watch(String sessionId);
+  Stream<Snapshot?> watch(String sessionId);
   Stream<Cue> effects(String sessionId);
   Stream<LinkStatus> get status;
   Future<void> close();

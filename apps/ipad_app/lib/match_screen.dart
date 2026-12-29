@@ -3,13 +3,18 @@ import 'dart:math';
 
 import 'package:darts_core/match.dart';
 import 'package:darts_design_system/darts_design_system.dart';
+import 'package:darts_design_system/personalization.dart';
 
 import 'package:darts_storage/matches.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'cloud_auth.dart';
 import 'players.dart';
+import 'preferences.dart';
+import 'supabase_controller_transport.dart';
+import 'tv_match_snapshot.dart';
 
 final matchStoreProvider = FutureProvider<MatchStore>(
   (ref) async => (await ref.watch(playerStoreProvider.future)) as MatchStore,
@@ -45,6 +50,8 @@ class LiveMatch extends AsyncNotifier<MatchLog?> {
       if (ref.mounted) {
         state = AsyncData(next);
       }
+      final displayMatch = next ?? previous!;
+      unawaited(_publishSnapshot(displayMatch, closed: next == null));
       return true;
     } catch (error) {
       if (error is StaleMatch && ref.mounted) {
@@ -66,6 +73,23 @@ class LiveMatch extends AsyncNotifier<MatchLog?> {
       return false;
     } finally {
       writing = false;
+    }
+  }
+
+  Future<void> _publishSnapshot(MatchLog game, {required bool closed}) async {
+    try {
+      if (!await ref.read(cloudSessionProvider.future) || !ref.mounted) return;
+      await ref
+          .read(controllerTransportProvider)
+          ?.publish(
+            tvMatchSnapshot(
+              game,
+              closed: closed,
+              appearance: ref.read(themeProvider).encode(),
+            ),
+          );
+    } catch (_) {
+      // Local storage has already committed; cloud failure must not block play.
     }
   }
 }
