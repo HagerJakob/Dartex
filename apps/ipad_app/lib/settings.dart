@@ -57,8 +57,10 @@ class _SettingsState extends ConsumerState<SettingsPage> {
   ) async {
     final color = await showDialog<Color>(
       context: context,
-      builder: (_) =>
-          Theme(data: draft.resolve().theme(), child: _Picker(name, current)),
+      builder: (_) => Theme(
+        data: draft.resolve().theme(),
+        child: ColorPicker(name, current),
+      ),
     );
     if (mounted && color != null) {
       update(apply(color));
@@ -163,6 +165,29 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                     ),
                   ),
                 );
+                Widget swatch(
+                  String label,
+                  Color c,
+                  Arena Function(Color) apply,
+                ) => IconButton(
+                  tooltip: label,
+                  onPressed: () => pick(label, c, apply),
+                  iconSize: 40,
+                  icon: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c,
+                      border: Border.all(color: a.textPrimary, width: 1.5),
+                    ),
+                    child: Icon(
+                      Icons.colorize_rounded,
+                      size: 17,
+                      color: ink(c, a.textPrimary),
+                    ),
+                  ),
+                );
                 final controls = ListView(
                   padding: EdgeInsets.zero,
                   children: [
@@ -234,6 +259,92 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                       ),
                       const Text(
                         'Die Schrift passt sich der Hintergrundfarbe an.',
+                      ),
+                    ]),
+                    panel('DARTSCHEIBE', [
+                      Row(
+                        children: [
+                          Expanded(child: Text('Single')),
+                          swatch(
+                            'Single A',
+                            a.board.singleA,
+                            (v) => draft.copyWith(
+                              board: a.board.recolor(singleA: v),
+                            ),
+                          ),
+                          swatch(
+                            'Single B',
+                            a.board.singleB,
+                            (v) => draft.copyWith(
+                              board: a.board.recolor(singleB: v),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Expanded(child: Text('Double')),
+                          swatch(
+                            'Double A',
+                            a.board.doubleA,
+                            (v) => draft.copyWith(
+                              board: a.board.recolor(doubleA: v),
+                            ),
+                          ),
+                          swatch(
+                            'Double B',
+                            a.board.doubleB,
+                            (v) => draft.copyWith(
+                              board: a.board.recolor(doubleB: v),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Expanded(child: Text('Triple')),
+                          swatch(
+                            'Triple A',
+                            a.board.tripleA,
+                            (v) => draft.copyWith(
+                              board: a.board.recolor(tripleA: v),
+                            ),
+                          ),
+                          swatch(
+                            'Triple B',
+                            a.board.tripleB,
+                            (v) => draft.copyWith(
+                              board: a.board.recolor(tripleB: v),
+                            ),
+                          ),
+                        ],
+                      ),
+                      for (final outer in [true, false])
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(outer ? 'Single Bull' : 'Bullseye'),
+                            ),
+                            swatch(
+                              outer ? 'Single Bull' : 'Bullseye',
+                              outer ? a.board.singleBull : a.board.bullseye,
+                              (v) => draft.copyWith(
+                                board: outer
+                                    ? a.board.recolor(singleBull: v)
+                                    : a.board.recolor(bullseye: v),
+                              ),
+                            ),
+                          ],
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            update(draft.copyWith(board: classicBoard)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: a.textPrimary,
+                          minimumSize: const Size(0, Metrics.touch),
+                        ),
+                        icon: const Icon(Icons.restart_alt),
+                        label: const Text('Originalscheibe'),
                       ),
                     ]),
                     panel('GLAS & LICHT', [
@@ -328,7 +439,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                               ? Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(child: preview),
+                                    Expanded(child: Center(child: preview)),
                                     const SizedBox(width: 24),
                                     Expanded(child: controls),
                                   ],
@@ -376,96 +487,96 @@ class _SettingsState extends ConsumerState<SettingsPage> {
   }
 }
 
-class _Preview extends StatefulWidget {
+class _Preview extends StatelessWidget {
   const _Preview(this.a);
   final Arena a;
   @override
-  State<_Preview> createState() => _PreviewState();
-}
-
-class _PreviewState extends State<_Preview> {
-  bool moved = false;
-  @override
   Widget build(BuildContext context) {
-    final a = widget.a;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : a.duration;
     return LayoutBuilder(
       builder: (context, box) {
-        final height = (box.maxWidth * .55).clamp(
-          158.0,
-          MediaQuery.sizeOf(context).height * .42 < 158
-              ? 158.0
-              : MediaQuery.sizeOf(context).height * .42,
+        final height = (box.maxWidth * .52).clamp(
+          156.0,
+          math.max(156.0, MediaQuery.sizeOf(context).height * .40),
         );
         return SizedBox(
-          height: height,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Metrics.radius),
-                    gradient: RadialGradient(
-                      center: const Alignment(.55, 0),
-                      colors: [
-                        a.accent.withValues(alpha: a.glow),
-                        a.background,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: height * .14,
-                top: height * .1,
-                child: AnimatedRotation(
-                  turns: moved ? a.motion * .05 : 0,
-                  duration: duration,
-                  curve: Metrics.curve,
-                  child: CustomPaint(
-                    size: Size.square(height * .8),
-                    painter: TargetArt(a),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                right: box.maxWidth * .38,
-                child: GlassCard(
-                  inset: 16,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      FittedBox(
-                        child: Row(
-                          children: [
-                            Icon(Icons.circle, color: a.activePlayer, size: 13),
-                            const SizedBox(width: 8),
-                            const Text('VORSCHAU', style: Metrics.label),
-                          ],
-                        ),
-                      ),
-                      FittedBox(
-                        child: Text(
-                          'Game on.',
-                          style: TextStyle(
-                            fontSize: height * .18,
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: () => setState(() => moved = !moved),
-                        child: const Text('Testen'),
-                      ),
+          height: height.toDouble(),
+          child: GlassCard(
+            inset: 0,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Metrics.radius),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(.55, 0),
+                    radius: .74,
+                    colors: [
+                      a.accent.withValues(alpha: a.glow),
+                      a.background.withValues(alpha: 0),
                     ],
                   ),
                 ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: box.maxWidth * .05,
+                          right: 6,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.circle,
+                                    color: a.activePlayer,
+                                    size: 13,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text('VORSCHAU', style: Metrics.label),
+                                ],
+                              ),
+                            ),
+                            FittedBox(
+                              child: Text(
+                                'Game on.',
+                                style: TextStyle(
+                                  fontSize: height * .18,
+                                  fontStyle: FontStyle.italic,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 64,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: a.primary,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.all(box.maxWidth * .02),
+                        child: Center(
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: Dartboard(arena: a),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
         );
       },
@@ -473,15 +584,15 @@ class _PreviewState extends State<_Preview> {
   }
 }
 
-class _Picker extends StatefulWidget {
-  const _Picker(this.name, this.color);
+class ColorPicker extends StatefulWidget {
+  const ColorPicker(this.name, this.color, {super.key});
   final String name;
   final Color color;
   @override
-  State<_Picker> createState() => _PickerState();
+  State<ColorPicker> createState() => ColorPickerState();
 }
 
-class _PickerState extends State<_Picker> {
+class ColorPickerState extends State<ColorPicker> {
   late HSVColor hsv = HSVColor.fromColor(widget.color);
 
   void select(Offset point, double diameter) {

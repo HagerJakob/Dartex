@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:darts_design_system/darts_design_system.dart';
 
 import 'menu.dart';
+import 'history.dart';
+import 'match_screen.dart';
 import 'preferences.dart';
+import 'statistics_page.dart';
 import 'settings.dart';
 
 import 'package:darts_sync/darts_sync.dart';
@@ -42,12 +45,24 @@ final routerProvider = Provider((ref) {
         path: '/',
         builder: (context, state) => screen(null),
         routes: [
+          GoRoute(
+            path: 'match',
+            builder: (context, state) => const MatchScreen(),
+          ),
+          GoRoute(
+            path: 'verlauf/:matchId',
+            builder: (context, state) =>
+                MatchResultPage(matchId: state.pathParameters['matchId']!),
+          ),
           for (final page in Section.values)
             GoRoute(
               path: page.path,
-              builder: (context, state) => page == Section.settings
-                  ? const SettingsPage()
-                  : screen(page),
+              builder: (context, state) => switch (page) {
+                Section.settings => const SettingsPage(),
+                Section.history => const MatchHistoryPage(),
+                Section.stats => const StatisticsPage(),
+                _ => screen(page),
+              },
             ),
           GoRoute(
             path: 'tv',

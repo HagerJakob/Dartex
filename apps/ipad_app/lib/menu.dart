@@ -1,3 +1,9 @@
+import 'match_screen.dart';
+
+import 'setup.dart';
+
+import 'players.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:darts_design_system/darts_design_system.dart';
@@ -8,13 +14,13 @@ enum Section {
     'spiel',
     'Neues Spiel',
     Icons.sports_score_rounded,
-    'Wähle einen Modus für die Vorschau.',
+    'Wähle einen Spielmodus.',
   ),
   players(
     'spieler',
     'Spieler',
     Icons.people_outline_rounded,
-    'Hier kannst du später Spielerprofile anlegen und für ein Match auswählen.',
+    'Lege Spielerprofile an und wähle sie für ein Match aus.',
   ),
   tournaments(
     'turniere',
@@ -26,13 +32,13 @@ enum Section {
     'statistik',
     'Statistik',
     Icons.bar_chart_rounded,
-    'Nach den ersten Spielen siehst du hier deinen Average und deine Checkout-Quote.',
+    'Durchschnitt, Trefferverteilung, Checkouts, Verlauf und direkte Vergleiche gespeicherter Spieler.',
   ),
   history(
     'verlauf',
     'Verlauf',
     Icons.history_rounded,
-    'Abgeschlossene Matches erscheinen später mit Datum und Ergebnis.',
+    'Hier findest du abgeschlossene Matches mit Datum und Ergebnis.',
   ),
   settings(
     'einstellungen',
@@ -130,8 +136,13 @@ class Dashboard extends StatelessWidget {
                     ),
                     SizedBox(height: gap),
                     if (section case final page?)
-                      _Detail(page: page)
+                      page == Section.players
+                          ? const PlayerHub()
+                          : page == Section.game
+                          ? const GameSetup()
+                          : _Detail(page: page)
                     else ...[
+                      const ResumeButton(),
                       const _HeroPanel(),
                       SizedBox(height: gap * 1.2),
                       LayoutBuilder(
@@ -230,9 +241,7 @@ class _HeroPanel extends StatelessWidget {
                         top: (box.maxHeight - d) / 2,
                         width: d,
                         height: d,
-                        child: RepaintBoundary(
-                          child: CustomPaint(painter: TargetArt(a)),
-                        ),
+                        child: RepaintBoundary(child: Dartboard(arena: a)),
                       ),
                     ],
                   );
@@ -307,267 +316,25 @@ class _HeroPanel extends StatelessWidget {
   }
 }
 
-class _Detail extends StatefulWidget {
+class _Detail extends StatelessWidget {
   const _Detail({required this.page});
   final Section page;
   @override
-  State<_Detail> createState() => _DetailState();
-}
-
-class _DetailState extends State<_Detail> {
-  static const modes = {
-    '501': 'Von 501 Punkten auf genau null.',
-    '301': 'Die kurze Variante mit 301 Startpunkten.',
-    'Cricket': 'Schließe die Felder 15 bis 20 und das Bull.',
-  };
-  String mode = '501';
-  final names = ['Gast 1', 'Gast 2', 'Gast 3', 'Gast 4'];
-  final selected = <int>{0, 1};
-  Future<void> rename(int i) async {
-    var name = names[i];
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Gast umbenennen'),
-        content: TextFormField(
-          initialValue: name,
-          autofocus: true,
-          maxLength: 18,
-          onChanged: (value) => name = value,
-          onFieldSubmitted: (value) => Navigator.pop(ctx, value),
+  Widget build(BuildContext context) => GlassCard(
+    child: Column(
+      children: [
+        Icon(page.icon, size: 40),
+        Text(page.title, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 16),
+        Text(page.hint),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: context.arena.textPrimary,
+          ),
+          onPressed: () => context.go('/'),
+          child: const Text('Zum Hauptmenü'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, name),
-            child: const Text('Übernehmen'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && result != null && result.trim().isNotEmpty) {
-      setState(() => names[i] = result.trim());
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.page;
-    final a = context.arena;
-    final small = MediaQuery.sizeOf(context).width < 600;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : a.duration;
-    return GlassCard(
-      inset: small ? 16 : Metrics.pad,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            p.title,
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: small ? 30 : 42,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-          const SizedBox(height: 24),
-          if (p != Section.game)
-            Text(p.hint, style: TextStyle(color: a.textSecondary, fontSize: 17))
-          else ...[
-            const Text('SPIELMODUS', style: Metrics.label),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: a.background.withValues(alpha: .52),
-                borderRadius: BorderRadius.circular(48),
-                border: Border.all(color: a.border),
-              ),
-              child: Row(
-                children: [
-                  for (final name in modes.keys)
-                    Expanded(
-                      child: Semantics(
-                        selected: mode == name,
-                        child: AnimatedContainer(
-                          duration: duration,
-                          curve: Metrics.curve,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(44),
-                            gradient: LinearGradient(
-                              colors: [
-                                a.primary.withValues(
-                                  alpha: mode == name ? 1 : 0,
-                                ),
-                                a.primary.withValues(
-                                  alpha: mode == name ? 1 : 0,
-                                ),
-                              ],
-                            ),
-                            boxShadow: mode == name
-                                ? [
-                                    BoxShadow(
-                                      color: a.accent.withValues(alpha: a.glow),
-                                      blurRadius: 18,
-                                    ),
-                                  ]
-                                : [],
-                          ),
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              minimumSize: Size(0, small ? 56 : 78),
-                              foregroundColor: mode == name
-                                  ? ink(a.primary, a.textPrimary)
-                                  : a.textSecondary,
-                            ),
-                            onPressed: () => setState(() => mode = name),
-                            child: FittedBox(
-                              child: Text(
-                                name,
-                                style: TextStyle(
-                                  fontSize: small ? 18 : 28,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              modes[mode]!,
-              style: TextStyle(color: a.textSecondary, fontSize: 16),
-            ),
-            const SizedBox(height: 32),
-            Text(
-              'SPIELER   /   ${selected.length} AKTIV',
-              style: Metrics.label,
-            ),
-            const SizedBox(height: 18),
-            LayoutBuilder(
-              builder: (context, box) {
-                final cols = box.maxWidth < 520 ? 2 : 4;
-                return Wrap(
-                  runSpacing: 12,
-                  children: [
-                    for (var i = 0; i < names.length; i++)
-                      SizedBox(
-                        width: box.maxWidth / cols,
-                        child: Column(
-                          children: [
-                            Semantics(
-                              selected: selected.contains(i),
-                              button: true,
-                              label: names[i],
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(36),
-                                onTap: () => setState(() {
-                                  if (!selected.add(i) && selected.length > 1) {
-                                    selected.remove(i);
-                                  }
-                                }),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: AnimatedContainer(
-                                    duration: duration,
-                                    curve: Metrics.curve,
-                                    width: small ? 72 : 100,
-                                    height: small ? 72 : 100,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: selected.contains(i)
-                                          ? a.activePlayer
-                                          : a.glass,
-                                      border: Border.all(
-                                        color: selected.contains(i)
-                                            ? a.secondary
-                                            : a.border,
-                                        width: 2,
-                                      ),
-                                      boxShadow: selected.contains(i)
-                                          ? [
-                                              BoxShadow(
-                                                blurRadius: 24,
-                                                color: a.activePlayer
-                                                    .withValues(alpha: a.glow),
-                                              ),
-                                            ]
-                                          : [],
-                                    ),
-                                    child: selected.contains(i)
-                                        ? Text(
-                                            '${selected.toList().indexOf(i) + 1}',
-                                            style: TextStyle(
-                                              color: ink(
-                                                a.activePlayer,
-                                                a.textPrimary,
-                                              ),
-                                              fontSize: 32,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          )
-                                        : Icon(
-                                            Icons.person_add_alt_1_rounded,
-                                            color: a.textSecondary,
-                                            size: 30,
-                                          ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                foregroundColor: a.textPrimary,
-                                minimumSize: const Size(0, 48),
-                              ),
-                              onPressed: () => rename(i),
-                              icon: const Icon(Icons.edit_outlined, size: 16),
-                              label: Text(
-                                names[i],
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Die Zahl zeigt die Wurfreihenfolge. Tippe auf einen Namen, um ihn zu ändern.',
-              style: TextStyle(color: a.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Vorschau · Gäste werden nur für diese Auswahl gespeichert.',
-            ),
-          ],
-          const SizedBox(height: 24),
-          OutlinedButton(
-            onPressed: () => context.go('/'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: a.textPrimary,
-              minimumSize: const Size(0, Metrics.touch),
-            ),
-            child: const Text('Zum Hauptmenü'),
-          ),
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

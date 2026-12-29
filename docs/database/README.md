@@ -1,4 +1,8 @@
-# Geplantes PostgreSQL-Schema
+# Lokaler Matchspeicher
+
+Die iPad-App speichert Profile und Matches lokal mit Drift und SQLite. Match-Schema-Version 3 ergänzt für neue Matches `started_at` und `finished_at` als UTC-Epoch-Millisekunden. Bestehende Version-2-Zeilen behalten nullable Zeitstempel, weil ihre tatsächlichen Zeiten nicht rekonstruierbar sind. Der Verlauf zeigt nur abgeschlossene Matches; abgebrochene Datensätze bleiben vom Ergebnisverlauf ausgeschlossen. Details stehen in [ADR 006](../architecture/006-local-match-history.md).
+
+## Geplantes PostgreSQL-Schema
 
 Supabase Auth liefert die Identität für beide Geräte. profiles referenziert auth.users. matches hat owner_id und aktuelle Revision. match_snapshots erhält einen eindeutigen Schlüssel aus match_id und revision. display_sessions bindet Controller, Display, Status, expires_at und Match. pairing_codes enthält nur serverseitig prüfbare Codewerte, Ablauf und consumed_at. device_preferences speichert versionierte Profile. Visuelle Effekte bleiben flüchtig.
 

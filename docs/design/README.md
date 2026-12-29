@@ -12,8 +12,18 @@ Eco deaktiviert Blur. Standard und High begrenzen ihn auf 16 und 32. Nur eine Gl
 
 Vorhanden sind GlassCard, GlassButton und das Board per CustomPainter. Später folgen GlassPanel, GlassIconButton, GlassTextField, GlassDialog, GlassBottomSheet, GlassNavigationBar, GlassSidebar, GlassDropdown und GlassSegmentedControl. Für Spiel und Auswertung sind AnimatedCounter, AnimatedScore, StatCard, PlayerCard und ScoreCard vorgesehen. Für Rückmeldungen folgen StatusIndicator, ConnectionIndicator, LoadingIndicator, EmptyState und ErrorState. Rive und Lottie erst mit konkreten Assets einbinden.
 
-## Phase 1 · Hauptmenü
+## iPad-Menü und Matchsetup
 
-Auf dem iPad führt die Hauptaktion zur Modusvorschau. Die Auswahl gilt für die aktuelle Ansicht. Vier GlassTile-Schaltflächen führen zu Spielerprofilen, Turnieren, Statistik und Verlauf. Ab 780 verfügbaren Pixeln stehen alle vier nebeneinander, darunter zwei oder eine. Einstellungen und TV sind über die Kopfzeile erreichbar. Alle Unterseiten sind GoRouter-Routen. Die gezeichnete Scheibe TargetArt ist rein dekorativ. Die angezeigten Modi und Funktionsbereiche sind Vorschläge ohne Spiellogik oder Speicherung.
+Das Hauptmenü führt in die Matchkonfiguration sowie zu Spielerprofilen, Turnieren, Statistik, Verlauf und Einstellungen. Profile und laufende Matches werden lokal gespeichert. Das Setup bietet 301, 501, Cricket und einen X01-Customstart von 101 bis 1001. Spielplätze lassen sich mit Profilen, Gästen oder Bots belegen und per Ziehen beziehungsweise Zufallsbutton ordnen. First to und Best of steuern Legs und Sätze; bei Best of ist die dargestellte Serienlänge ungerade, die Matchlogik verwendet die dazugehörige Gewinnzahl.
 
-Die Spielvorschau enthält vier temporäre Gastplätze. Antippen eines Kreises fügt einen Gast am Ende der Reihenfolge hinzu oder entfernt ihn. Mindestens ein Platz bleibt aktiv. Namen lassen sich für die Dauer der Ansicht ändern. Der Modus wird über eine gemeinsame Leiste gewählt. Die klassische Scheibe verwendet BoardPalette und dient nur der Illustration.
+## Match und Bots
+
+Die iPad-Matchansicht priorisiert die Dart-Eingabe. Spielerboxen stehen horizontal; der aktive Platz wird animiert hervorgehoben. Die drei Würfe stehen links, ein möglicher Checkout erscheint rechts. Neun Botstufen unterscheiden sich in ihrer Trefferwahrscheinlichkeit und erzeugen Ring- beziehungsweise Nachbarfeldfehler. Botwürfe laufen durch dieselbe X01- und Cricket-Wertung wie menschliche Würfe.
+
+## Matchstatistik
+
+Der Ergebnisbericht zeigt die Statistiken aller Matchteilnehmer. Die Profilstatistik filtert gespeicherte Spieler nach rollierenden Zeiträumen oder Gesamt und ergänzt Kennzahlenkarten, Average je Dartposition, Average-Verlauf, Treffer- und Feldverteilungen sowie direkte Vergleiche. Charts besitzen zusätzlich lesbare Werte und Semantikbeschreibungen. Sämtliche Matchdaten bleiben lokal; Berechnungsregeln und Bust-/Checkout-Semantik stehen in [ADR 007](../architecture/007-statistics.md).
+
+## Dartscheibe
+
+BoardColors enthält zwei alternierende Farben je Single-, Double- und Triple-Bereich sowie Single Bull und Bullseye. A beginnt bei der 20. Dartex Original verwendet Navy, Ghost White und Burnt Orange. Originalscheibe setzt nur die acht Scheibenfarben auf die klassischen Farben. Profilversion 3 liest Version 1 mit klassischen Farben und Version 2 mit Double B für das Single Bull und Double A für das Bullseye. Hauptmenü und Vorschau zeigen die Scheibe statisch. Die Übertragung an den TV ist noch offen.

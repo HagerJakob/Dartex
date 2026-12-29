@@ -109,7 +109,7 @@ class TargetArt extends CustomPainter {
       final start = theta - step / 2;
       p
         ..style = PaintingStyle.fill
-        ..color = i.isEven ? BoardPalette.black : BoardPalette.ivory;
+        ..color = i.isEven ? a.board.singleA : a.board.singleB;
       canvas.drawArc(
         Rect.fromCircle(center: Offset.zero, radius: s),
         start,
@@ -119,9 +119,11 @@ class TargetArt extends CustomPainter {
       );
       p
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s * 8 / 170
-        ..color = i.isEven ? BoardPalette.red : BoardPalette.green;
+        ..strokeWidth = s * 8 / 170;
       for (final ring in [103, 166]) {
+        p.color = ring == 103
+            ? (i.isEven ? a.board.tripleA : a.board.tripleB)
+            : (i.isEven ? a.board.doubleA : a.board.doubleB);
         canvas.drawArc(
           Rect.fromCircle(center: Offset.zero, radius: s * ring / 170),
           start,
@@ -163,9 +165,9 @@ class TargetArt extends CustomPainter {
     canvas.drawCircle(
       Offset.zero,
       s * 15.9 / 170,
-      p..color = BoardPalette.green,
+      p..color = a.board.singleBull,
     );
-    canvas.drawCircle(Offset.zero, s * 6.35 / 170, p..color = BoardPalette.red);
+    canvas.drawCircle(Offset.zero, s * 6.35 / 170, p..color = a.board.bullseye);
     p
       ..style = PaintingStyle.stroke
       ..color = BoardPalette.wire;
@@ -189,4 +191,18 @@ class TargetArt extends CustomPainter {
 
   @override
   bool shouldRepaint(TargetArt oldDelegate) => oldDelegate.a != a;
+}
+
+class Dartboard extends StatelessWidget {
+  const Dartboard({super.key, required this.arena});
+  final Arena arena;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Dartscheibe',
+    image: true,
+    child: CustomPaint(
+      painter: TargetArt(arena),
+      child: const SizedBox.expand(),
+    ),
+  );
 }

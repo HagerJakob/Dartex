@@ -1,6 +1,6 @@
 # Dartex
 
-Private Darts-Anwendung mit zwei eigenständig startbaren Flutter-Apps. Das iPad wird das Spiel steuern. Der Google TV zeigt ausschließlich freigegebene Zustände. Phase 2 ergänzt den Design-Editor mit lokaler Speicherung über shared_preferences. Die App bietet ein responsives iPad-Hauptmenü mit Modusvorschau und einer Erklärung zur künftigen TV-Kopplung. Der Fernseher behält die Startseite aus Phase 0. Es gibt noch keine Eingabe, Konten, Spieldaten oder echte Gerätekopplung.
+Private Darts-Anwendung mit zwei eigenständig startbaren Flutter-Apps. Das iPad steuert lokale Matches; der Google TV zeigt ausschließlich freigegebene Zustände. Phase 6 ergänzt lokale Ergebnisansichten und den Matchverlauf. Spielerprofile, Theme-Anpassung und neun Bot-Schwierigkeitsstufen sind vorhanden. Der Fernseher behält die Startseite aus Phase 0. Konten und echte Gerätekopplung folgen später.
 
 ## Aufbau
 
@@ -8,7 +8,7 @@ Private Darts-Anwendung mit zwei eigenständig startbaren Flutter-Apps. Das iPad
 | --- | --- |
 | apps/ipad_app | Flutter Web, später auch iPadOS |
 | apps/tv_app | Android TV und Google TV, Leanback-Launcher und D-Pad |
-| packages/darts_core | Schnittstelle für plattformunabhängige Regeln |
+| packages/darts_core | Regeln für X01 und Cricket |
 | packages/darts_models | Unveränderliche Snapshot-, Ereignis- und Code-Records |
 | packages/darts_design_system | Theme, GlassCard, GlassButton, CustomPainter und gemeinsamer Startbildschirm |
 | packages/darts_sync | Transportverträge, Konfiguration, Revisions- und Ereignisfilter |
@@ -42,13 +42,33 @@ Bei offenen Android-Lizenzen mit `flutter doctor --android-licenses` die Bedingu
 .\scripts\dev.ps1 buildWeb
 ~~~
 
-Direkt in apps/ipad_app funktioniert `flutter run -d chrome`. Über das Reglersymbol eine Vorlage auswählen, speichern und unter derselben Adresse neu laden. Zurücksetzen und Speichern stellen Dartex Original wieder her. In Chrome die Größe wechseln, unter Neues Spiel zwischen 501, 301 und Cricket wechseln und über TV die Kopplungserklärung öffnen. Für einen iPad-Test im eigenen vertrauenswürdigen WLAN aus apps/ipad_app starten.
+Direkt in apps/ipad_app funktioniert `flutter run -d chrome`. Über das Reglersymbol eine Vorlage auswählen, speichern und unter derselben Adresse neu laden. Zurücksetzen und Speichern stellen Dartex Original wieder her. In Chrome die Größe wechseln, unter Neues Spiel zwischen 501, 301, Cricket und Custom mit 101 bis 1001 Startpunkten wählen und über TV die Kopplungserklärung öffnen. Die Spielerseite zeigt einen Platz je ausgewähltem Spieler, ermöglicht Spieler oder Bots mit neun auswählbaren Botstufen und sortiert die Reihenfolge per Ziehen oder Zufallsbutton. Für einen iPad-Test im eigenen vertrauenswürdigen WLAN aus apps/ipad_app starten.
 
 ~~~powershell
 flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080
 ~~~
 
 In Safari http://LAN-IP-DES-PC:8080 öffnen. Den Entwicklungsserver nur im privaten Netz freigeben, danach mit Strg+C beenden. Beide Orientierungen und Touch prüfen. Für den Installationstest den Inhalt von apps/ipad_app/build/web auf einem vertrauenswürdigen HTTPS-Ursprung bereitstellen und in Safari über Teilen zum Home-Bildschirm hinzufügen. Manifest, Icons und Standalone-Modus sind vorbereitet. Offline-Kaltstart erfordert noch eine explizite Cache- und Update-Strategie einschließlich Renderer, Fonts und Worker. Keine Offline-Garantie.
+
+## Match spielen
+
+Neues Spiel öffnen, Modus und ein bis vier aktive Plätze wählen. Die Reihenfolge kann per Ziehen oder Zufallsbutton festgelegt werden. First to und Best of wählen Sätze und Legs; Double In und Double Out sind je für X01 einstellbar. Bei Best of zeigt die Auswahl die ungerade Serienlänge, während intern die erforderliche Gewinnzahl verwendet wird, zum Beispiel Best of 3 = zwei Siege. Die Matchansicht zeigt die Spielerboxen nebeneinander: Der aktive Spieler wird weich vergrößert, die anderen bleiben kompakt. Darunter erscheinen die drei Würfe groß links und ein verfügbarer Checkout-Vorschlag klar getrennt rechts. Die freigewordene Höhe nutzen die großen Nummerntasten. Nach Match starten jeden Dart einzeln eingeben. Single ist nach jedem Treffer wieder aktiv. Double und Triple gelten für die nächste Zahl. Miss zählt als Fehlwurf. Bull zählt 25 und Bullseye 50 unabhängig vom Multiplikator.
+
+- 501 und 301 starten direkt mit der Punktewertung. Bei Double Out muss der letzte Dart ein Doppel oder Bullseye sein. Ein Rest von eins, ein ungültiges Finish oder ein negativer Rest verwirft die gesamte Aufnahme. Bei Straight Out genügt genau null.
+- Bots haben neun benannte Schwierigkeitsstufen. Sie wählen strategische X01-Setups und Finishes beziehungsweise Cricket-Ziele; ihre Würfe werden wie Spielerwürfe durch dieselbe Wertungslogik verarbeitet, einschließlich Double In, Bust und Double Out.
+- Nach Bestätigung eines Sieges zeigt Dartex eine Ergebnisübersicht. Abgeschlossene Matches bleiben mit lokal gespeicherten Zeitstempeln im Verlauf verfügbar; abgebrochene Matches erscheinen dort nicht.
+- Ergebnisberichte und Statistik werten jeden Dart, Dartpositionen, Feld- und Ringanteile, 100+/140+/180-Aufnahmen, Checkouts, Legs, Sätze und Matchverläufe aus. Die Profilstatistik bietet rollierende 24-Stunden-, 7-, 30- und 365-Tage-Zeiträume sowie Gesamt und direkte Vergleiche gespeicherter Profile. Gäste und Bots bleiben im Matchbericht sichtbar, fließen aber nicht in Profil-Gesamtwerte ein. Die Daten bleiben lokal.
+- Cricket zählt Treffer auf 15 bis 20 und Bull. B steht für Bull. Nach drei Treffern ist das Feld geschlossen. Weitere Treffer bringen Punkte, solange mindestens ein Gegner offen ist. Wer alle Felder geschlossen hat und mindestens gleichauf liegt, gewinnt das Leg. Miss auch für ungewertete Felder verwenden.
+- Zurücknehmen funktioniert bis zur Bestätigung des Ergebnisses. Das Haussymbol pausiert. Das Stoppsymbol bricht nach Bestätigung ab. Ein gespeichertes Match lässt sich über das Hauptmenü fortsetzen. Immer dieselbe Browseradresse und nur einen Tab verwenden.
+
+Siehe [ADR 005](docs/architecture/005-match.md) zur lokalen Speicherung laufender Matches und [ADR 006](docs/architecture/006-local-match-history.md) zu Abschluss, Zeitstempeln und Verlauf.
+Die Berechnungsregeln der Statistik stehen in [ADR 007](docs/architecture/007-statistics.md).
+
+## Spielerprofile
+
+Unter Spieler ein Profil anlegen, optional Foto oder Avatar, Nationalität, Farbe und Favoritenstatus wählen. In Neues Spiel unter Profile einen Namen antippen und einen Platz zuweisen. Ein Tipp auf den zugewiesenen Namen entfernt die Zuordnung für dieses Spiel. Die Zahlen in den Kreisen zeigen die Wurfreihenfolge.
+
+Profile liegen im Browser. Dieselbe Adresse einschließlich Port wiederverwenden. Vor dem Löschen von Website-Daten beachten, dass keine Cloudkopie existiert. Details und Buildbefehle stehen in [ADR 004](docs/architecture/004-profiles.md).
 
 ## Google TV
 
@@ -89,6 +109,6 @@ check löst Pakete auf, prüft Format und Analyse und testet Module mit test-Ord
 
 ## Konfiguration und Stand
 
-Verwendet werden Flutter, Dart Pub Workspaces, Riverpod, GoRouter, flutter_test und flutter_lints. Die Auflösung steht in pubspec.lock. Freezed und json_serializable folgen mit persistenten Modellen, Drift mit dem ersten lokalen Repository, Supabase mit Auth, PostgreSQL und Realtime mit der Kopplung. Rive und Lottie folgen bei Bedarf. Der aktuelle Start benötigt keinen Account und keinen Backend-Dienst.
+Verwendet werden Flutter, Dart Pub Workspaces, Riverpod, GoRouter, flutter_test und flutter_lints. Die Auflösung steht in pubspec.lock. Spielerprofile und Matches verwenden Drift und SQLite; das Match-Schema ist Version 3. Supabase mit Auth, PostgreSQL und Realtime folgt mit der Kopplung. Rive und Lottie folgen bei Bedarf. Der aktuelle Start benötigt keinen Account und keinen Backend-Dienst.
 
 Optional .env.example in eine ignorierte .env im Root kopieren. Nur SUPABASE_URL und SUPABASE_PUBLISHABLE_KEY setzen. Aus apps/ipad_app lässt sich mit `flutter run -d chrome --dart-define-from-file=../../.env` die Build-Konfiguration bereitstellen. CloudConfig.fromEnvironment liest diese Werte bei späterer Integration. Build-Parameter sind öffentlich. Niemals Service-Role, Secret Keys oder Passwörter eintragen. Es gibt noch keine Netzwerkverbindung und keine bereitgestellte Infrastruktur.

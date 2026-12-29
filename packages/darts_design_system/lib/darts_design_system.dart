@@ -21,8 +21,41 @@ abstract final class Metrics {
   );
 }
 
+typedef BoardColors = ({
+  Color singleA,
+  Color singleB,
+  Color doubleA,
+  Color doubleB,
+  Color tripleA,
+  Color tripleB,
+  Color singleBull,
+  Color bullseye,
+});
+
+const classicBoard = (
+  singleA: BoardPalette.black,
+  singleB: BoardPalette.ivory,
+  doubleA: BoardPalette.red,
+  doubleB: BoardPalette.green,
+  tripleA: BoardPalette.red,
+  tripleB: BoardPalette.green,
+  singleBull: BoardPalette.green,
+  bullseye: BoardPalette.red,
+);
+const dartexBoard = (
+  singleA: Color(0xff092742),
+  singleB: Color(0xfffefffa),
+  doubleA: Color(0xffd23a00),
+  doubleB: Color(0xff092742),
+  tripleA: Color(0xffd23a00),
+  tripleB: Color(0xff092742),
+  singleBull: Color(0xfffefffa),
+  bullseye: Color(0xffd23a00),
+);
+
 class Arena extends ThemeExtension<Arena> {
   const Arena({
+    this.board = dartexBoard,
     this.primary = const Color(0xffd23a00),
     this.secondary = const Color(0xfffefffa),
     this.accent = const Color(0xffd23a00),
@@ -45,6 +78,7 @@ class Arena extends ThemeExtension<Arena> {
     this.brightness = Brightness.dark,
     this.quality = Quality.standard,
   });
+  final BoardColors board;
   final Color primary,
       secondary,
       accent,
@@ -64,6 +98,7 @@ class Arena extends ThemeExtension<Arena> {
   final Quality quality;
   @override
   Arena copyWith({
+    BoardColors? board,
     Color? primary,
     Color? secondary,
     Color? accent,
@@ -86,6 +121,7 @@ class Arena extends ThemeExtension<Arena> {
     Brightness? brightness,
     Quality? quality,
   }) => Arena(
+    board: board ?? this.board,
     primary: primary ?? this.primary,
     secondary: secondary ?? this.secondary,
     accent: accent ?? this.accent,
@@ -295,4 +331,26 @@ void launch(Widget app) {
     return true;
   };
   runApp(app);
+}
+
+extension EditableBoard on BoardColors {
+  BoardColors recolor({
+    Color? singleA,
+    Color? singleB,
+    Color? doubleA,
+    Color? doubleB,
+    Color? tripleA,
+    Color? tripleB,
+    Color? singleBull,
+    Color? bullseye,
+  }) => (
+    singleA: singleA ?? this.singleA,
+    singleB: singleB ?? this.singleB,
+    doubleA: doubleA ?? this.doubleA,
+    doubleB: doubleB ?? this.doubleB,
+    tripleA: tripleA ?? this.tripleA,
+    tripleB: tripleB ?? this.tripleB,
+    singleBull: singleBull ?? this.singleBull,
+    bullseye: bullseye ?? this.bullseye,
+  );
 }

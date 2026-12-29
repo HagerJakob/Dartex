@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipad_app/main.dart';
@@ -28,10 +28,10 @@ void main() {
           await tester.tap(find.text('301'));
           await tester.pumpAndSettle();
           expect(find.textContaining('301 Startpunkten'), findsOneWidget);
-          await tester.ensureVisible(find.text('2'));
-          await tester.tap(find.text('2'));
+          await tester.ensureVisible(find.widgetWithText(TextButton, '1'));
+          await tester.tap(find.widgetWithText(TextButton, '1'));
           await tester.pumpAndSettle();
-          expect(find.textContaining('1 AKTIV'), findsOneWidget);
+          expect(find.text('Gast 2'), findsNothing);
           await tester.ensureVisible(find.text('Gast 1'));
           await tester.tap(find.text('Gast 1'));
           await tester.pumpAndSettle();
@@ -40,8 +40,12 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Alex'), findsOneWidget);
         }
-        await tester.ensureVisible(find.text('Zum Hauptmenü'));
-        await tester.tap(find.text('Zum Hauptmenü'));
+        if (name == 'Verlauf' || name == 'Statistik') {
+          await tester.tap(find.byTooltip('Hauptmenü'));
+        } else {
+          await tester.ensureVisible(find.text('Zum Hauptmenü'));
+          await tester.tap(find.text('Zum Hauptmenü'));
+        }
         await tester.pumpAndSettle();
       }
       await tester.ensureVisible(find.byTooltip('Einstellungen'));
