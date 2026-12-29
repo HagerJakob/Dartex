@@ -1,0 +1,13 @@
+**/.dart_tool/
+**/build/
+**/.idea/
+*.iml
+.env*
+!.env.example
+*.jks
+*.keystore
+key.properties
+*.log
+coverage/
+supabase/.temp/
+supabase/.branches/

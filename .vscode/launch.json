@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "iPad • Chrome",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "apps/ipad_app",
+      "program": "lib/main.dart",
+      "deviceId": "chrome"
+    },
+    {
+      "name": "Google TV",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "apps/tv_app",
+      "program": "lib/main.dart",
+      "deviceId": "${input:android}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Dartex Duo",
+      "configurations": [
+        "iPad • Chrome",
+        "Google TV"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "android",
+      "type": "promptString",
+      "description": "Android-ID aus flutter devices"
+    }
+  ]
+}

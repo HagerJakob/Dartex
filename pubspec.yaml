@@ -1,0 +1,15 @@
+name: dartex
+publish_to: none
+environment:
+  sdk: ^3.13.0
+workspace:
+  - apps/ipad_app
+  - apps/tv_app
+  - packages/darts_core
+  - packages/darts_models
+  - packages/darts_design_system
+  - packages/darts_sync
+  - packages/darts_storage
+  - packages/darts_test_utils
+dev_dependencies:
+  flutter_lints: ^6.0.0

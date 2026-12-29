@@ -1,0 +1,12 @@
+name: darts_core
+version: 0.1.0+1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+dependencies:
+  darts_models: ^0.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
